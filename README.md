@@ -2,11 +2,11 @@
 
 A PartiQL parser and linter for DynamoDB, in pure TypeScript with zero dependencies.
 
-DynamoDB accepts a narrow subset of PartiQL. Everything else fails at request time with a `ValidationException`, after you've already sent the statement. This package parses the full grammar, then tells you before execution which constructs DynamoDB will reject: JOIN, GROUP BY, LIMIT, OFFSET, subqueries, CASE WHEN, CAST, aggregates, SQL-only functions, and a few dozen more. Where a rewrite exists, diagnostics carry a machine-applicable quick fix (`IN (...)` to `[...]`, `LIKE` to `contains()`).
+DynamoDB accepts a narrow subset of PartiQL and returns a `ValidationException` for unsupported syntax. The parser reads the full grammar so the linter can flag unsupported constructs before you send the statement, including JOIN, GROUP BY, LIMIT, OFFSET, subqueries, CASE WHEN, CAST, aggregates, SQL-only functions, and a few dozen others. Where DynamoDB has an equivalent, the diagnostic includes an edit your tool can apply. It can replace `IN (...)` with `[...]` or `LIKE` with `contains()` in supported cases.
 
-It was built for the query editor in [DynoTable](https://dynotable.com), where it lints on every keystroke. The parser is a hand-written lexer and recursive-descent CST parser: error-tolerant, no stack overflows on adversarial input, no grammar files, no build step surprises. 448 unit tests and a 200+ fixture corpus derived from the AWS PartiQL reference pin its behavior.
+We built it for the [DynoTable](https://dynotable.com) query editor, which lints on every keystroke. The hand-written lexer and recursive-descent CST parser tolerate errors and handle adversarial input without overflowing the stack. They need no grammar files or parser generation step. The suite has 448 unit tests and more than 200 fixtures based on the AWS PartiQL reference.
 
-As of August 2026, the other PartiQL parsers on npm are WASM builds of AWS's Rust implementation, and nothing on the registry knows what DynamoDB rejects. That gap is why this exists.
+In August 2026, the other PartiQL parsers on npm were WASM builds of AWS's Rust implementation. At the time, no npm parser flagged syntax that DynamoDB would reject.
 
 ## Install
 
@@ -81,7 +81,7 @@ if (stmt.kind === 'update_statement') {
 }
 ```
 
-The CST keeps source ranges on every node, so it works for editor tooling, codemods, and query analysis, not just validation.
+Every CST node has a source range you can use in editor tooling, codemods, and query analysis.
 
 ### Gating writes
 
@@ -93,7 +93,7 @@ const kind = cst.statements[0]?.kind;
 const isWrite = kind === 'insert_statement' || kind === 'update_statement' || kind === 'delete_statement';
 ```
 
-Useful when an editor auto-executes read statements but requires confirmation for writes. If you use CodeMirror, [codemirror-lang-partiql](https://github.com/dynotable/codemirror-lang-partiql) packages this pattern as `canAutoExecutePartiQL()`.
+An editor can use this check to require confirmation before running a write while still running reads automatically. For CodeMirror, [codemirror-lang-partiql](https://github.com/dynotable/codemirror-lang-partiql) provides `canAutoExecutePartiQL()`.
 
 ## What gets flagged
 
@@ -101,7 +101,7 @@ The dialect walker covers the DynamoDB PartiQL restrictions documented in the [A
 
 ## Relationship to the editor
 
-This is the same parser that runs inside DynoTable's PartiQL editor; the app consumes it with a thin CodeMirror adapter. If you want the editor wiring instead of the raw parser, use [codemirror-lang-partiql](https://github.com/dynotable/codemirror-lang-partiql). For a walkthrough of DynamoDB's PartiQL dialect itself, see the [DynamoDB PartiQL guide](https://dynotable.com/learn/dynamodb-partiql-examples).
+DynoTable uses this parser in its PartiQL editor through a thin CodeMirror adapter. Use [codemirror-lang-partiql](https://github.com/dynotable/codemirror-lang-partiql) to add it to your CodeMirror editor. The [DynamoDB PartiQL guide](https://dynotable.com/learn/dynamodb-partiql-examples) walks through the dialect.
 
 ## License
 
