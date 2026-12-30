@@ -264,6 +264,20 @@ describe('tokenize — comments', () => {
     expect(toks[1]).toMatchObject({type: 'number', value: '42'});
   });
 
+  // DynamoDB Local reads `a` here. Without the `\r`, a caller that takes the
+  // table from the CST gets `b`.
+  it('should end a `--` line comment at a lone \\r', () => {
+    const toks = lex('SELECT * FROM --\r"a" /*\n"b" --*/');
+    expect(toks.map(({value}) => value)).toEqual([
+      'SELECT',
+      '*',
+      'FROM',
+      '--',
+      '"a"',
+      '/*\n"b" --*/'
+    ]);
+  });
+
   it('should lex `--` line comment at EOF without newline', () => {
     const toks = lex('-- end');
     expect(toks).toHaveLength(1);

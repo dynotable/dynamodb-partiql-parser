@@ -169,10 +169,10 @@ export function tokenize(input: string): LexResult {
       continue;
     }
 
-    // -- line comment (terminate at \n, do NOT include the newline).
+    // -- line comment (terminate at \n or \r, do NOT include the newline).
     if (c === '-' && n === '-') {
       let j = i + 2;
-      while (j < len && input[j] !== '\n') j++;
+      while (j < len && input[j] !== '\n' && input[j] !== '\r') j++;
       tokens.push({
         type: 'comment_line',
         value: input.slice(i, j),
